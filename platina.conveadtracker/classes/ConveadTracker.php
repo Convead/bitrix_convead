@@ -360,13 +360,15 @@ class ConveadTracker {
     $headers = array("Accept:application/json, text/javascript, */*; q=0.01");
     $headers = array_unique(array_merge($headers, $custom_headers));
 
+    if (!$post || !function_exists('curl_init')) return false;
     $curl = curl_init($url);
+    if (!$curl) return false;
 
     curl_setopt($curl, CURLOPT_TIMEOUT, $this->timeout);
     curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, $this->connect_timeout);
     curl_setopt($curl, CURLOPT_FAILONERROR, true);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
 
     if ($customrequest) curl_setopt($curl, CURLOPT_CUSTOMREQUEST, $method);
     
@@ -381,10 +383,12 @@ class ConveadTracker {
 
     curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
-    curl_exec($curl);
+    $result = curl_exec($curl);
+    $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
     $this->error = curl_error($curl);
 
+    if (!$this->error && ($result === false || $status < 200 || $status >= 300)) $this->error = 'HTTP '.$status;
     curl_close($curl);
 
     $this->put_log($url, $method, $post, $custom_headers, $this->error);
